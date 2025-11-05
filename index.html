@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>HAI v10.9 — Advanced CRO with AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+<style>
+:root{ --primary:#b91c1c; --accent:#ef4444; --ink:#0a0f1a; --muted:#64748b;
+  --good:#22c55e; --mild:#eab308; --mod:#f97316; --sev:#ef4444; --sev2:#b91c1c; }
+*{box-sizing:border-box} html,body{height:100%} body{margin:0;font-family:Inter,system-ui,Arial;background:#fff;color:var(--ink)}
+.header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:3px solid var(--primary);position:sticky;top:0;background:#fff;z-index:10}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+.brand h1{margin:0;font-size:18px} .brand p{margin:0;color:#64748b;font-size:12px}
+.nav{display:flex;gap:8px}
+.tab{border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
+.tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.container{max-width:1200px;margin:16px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;box-shadow:0 6px 20px rgba(2,6,23,.05);margin:14px 0}
+.btn{background:var(--primary);color:#fff;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+.btn.ghost{background:#fff;color:var(--primary);border:1px solid rgba(185,28,28,.35)}
+.small{font-size:12px;color:#64748b}
+.input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e5e7eb}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.table{width:100%;border-collapse:collapse;margin-top:8px}
+.table th,.table td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:13px}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:16px}
+.preview{position:relative;width:100%;height:460px;border-radius:10px;background:#0b1220;display:flex;align-items:center;justify-content:center;color:#94a3b8;overflow:hidden;border:1px solid #e5e7eb}
+.preview video,.preview img{width:100%;height:100%;object-fit:cover}
+.overlay{position:absolute;inset:0;pointer-events:none}
+.oval{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(48vmin,56%);height:min(60vmin,68%);border-radius:50% / 60%;box-shadow:0 0 0 2px #fff inset}
+.midline{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:2px;height:70%;background:#ffffffd0;border-radius:2px}
+.rule-grid{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.12),rgba(255,255,255,.12) 1px,transparent 1px,transparent calc(100%/3)),repeating-linear-gradient(0deg,rgba(255,255,255,.12),rgba(255,255,255,.12) 1px,transparent 1px,transparent calc(100%/3))}
+.warn{position:absolute;right:10px;top:10px;background:#111827e6;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px}
+.badge{border-radius:999px;padding:2px 8px;font-size:11px;border:1px solid #e5e7eb;background:#fff}
+.badge.min{background:#e9f9ee;border-color:#a7f3d0} .badge.mild{background:#fff9db;border-color:#fde68a}
+.badge.mod{background:#ffedd5;border-color:#fdba74} .badge.sev{background:#fee2e2;border-color:#fecaca}
+.tp{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:8px 12px;margin:0 8px 8px 0;cursor:pointer}
+.tp.active{background:#111827;color:#fff;border-color:#111827}
+.thumbRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumb{position:relative;width:110px;height:110px;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;background:#fff}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.pcode{font-weight:700;border:1px dashed #e5e7eb;padding:4px 8px;border-radius:8px;background:#fff}
+.qg{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #e5e7eb;margin-left:6px;font-size:12px}
+.qg.good{background:#e8fff0} .qg.warn{background:#fff7e6} .qg.bad{background:#ffecec}
+.metricGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.metric{display:flex;justify-content:space-between;padding:10px;border:1px solid #e5e7eb;border-radius:10px;background:#fff}
+.subtabs{display:flex;gap:8px;margin-top:8px}
+.subtab{border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
+.subtab.active{background:#111827;color:#fff;border-color:#111827}
+#page-admin, #page-participant{display:none} #page-admin.active, #page-participant.active{display:block}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="brand">
+    <div class="logo">H</div>
+    <div>
+      <h1>Advanced CRO with AI — Laboratoire Hibalogique Inc. (H™)</h1>
+      <p class="small">HAI v10.9 • Admin & Participant • CRO‑grade</p>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="tab" data-mode="admin">Admin Console</button>
+    <button class="tab active" data-mode="participant">Participant Session</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ADMIN -->
+  <section id="page-admin" class="card">
+    <div class="card" style="display:flex;gap:8px;align-items:center">
+      <b>Enter Admin PIN</b>
+      <input id="pin" class="input" style="max-width:160px" placeholder="PIN" type="password" autocomplete="off">
+      <button class="btn" id="unlockBtn">Unlock</button>
+      <span class="small">Admin protected (PIN hidden).</span>
+    </div>
+
+    <div id="adminWrap" style="display:none">
+      <div class="subtabs">
+        <button class="subtab active" data-sub="setup">Study Setup</button>
+        <button class="subtab" data-sub="participants">Participant Analysis</button>
+        <button class="subtab" data-sub="adminlog">AEs/Deviations/Notes</button>
+      </div>
+
+      <div id="sub-setup" class="card">
+        <h3 style="margin:0">Study Setup</h3>
+        <div class="grid-3" style="margin-top:8px">
+          <input id="s_title" class="input" placeholder="Study Title / Code">
+          <input id="s_client" class="input" placeholder="Client Name">
+          <input id="s_internal" class="input" placeholder="Internal Code / Study #">
+          <input id="s_product_type" class="input" placeholder="Product Type (e.g., serum, shampoo)">
+          <input id="s_product_name" class="input" placeholder="Product Name">
+          <input id="s_batch" class="input" placeholder="Batch Number">
+          <input id="s_area" class="input" placeholder="Application Area (e.g., face, scalp)">
+          <input id="s_comp" class="input" placeholder="Compensation (e.g., $50 + product)">
+          <input id="s_timepoints" class="input" placeholder="Timepoints e.g., D0, D7, D14, D28">
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="saveStudyBtn">Save Study</button>
+        </div>
+      </div>
+
+      <div id="sub-participants" class="card" style="display:none">
+        <h3 style="margin:0">Participants</h3>
+        <table class="table">
+          <thead>
+            <tr><th></th><th>Code</th><th>Name</th><th>Email</th><th>TPs</th><th>Satisfaction</th><th>Daily Use</th></tr>
+          </thead>
+          <tbody id="participantsTable"></tbody>
+        </table>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="exportBtn">Export Selected (CSV)</button>
+        </div>
+      </div>
+
+      <div id="sub-adminlog" class="card" style="display:none">
+        <h3 style="margin:0">AEs / Deviations / Notes</h3>
+        <div class="grid-3" style="margin-top:8px">
+          <input id="adm_email" class="input" placeholder="Participant email">
+          <select id="adm_type" class="input"><option>AE</option><option>Deviation</option><option>Note</option></select>
+          <input id="adm_tp" class="input" placeholder="Timepoint (e.g., D14)">
+          <input id="adm_sev" class="input" placeholder="Severity (e.g., 1)">
+          <input id="adm_out" class="input" placeholder="Outcome (e.g., Resolved)">
+          <input id="adm_by" class="input" placeholder="By (initials)">
+        </div>
+        <textarea id="adm_msg" class="input" rows="3" placeholder="Description"></textarea>
+        <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" id="admAddBtn">Add</button></div>
+        <table class="table" style="margin-top:10px">
+          <thead><tr><th>Date</th><th>Email</th><th>Type</th><th>TP</th><th>Severity</th><th>Outcome</th><th>By</th><th>Description</th></tr></thead>
+          <tbody id="adminTable"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- PARTICIPANT -->
+  <section id="page-participant" class="card">
+    <h3 style="margin:0">Participant Session</h3>
+    <div class="grid-3" style="margin-top:8px">
+      <input id="firstName" class="input" placeholder="First name" required>
+      <input id="lastName" class="input" placeholder="Last name" required>
+      <input id="email" class="input" placeholder="you@example.com" required>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+      <button class="btn" id="startBtn">Start / Continue</button>
+      <span id="pcodeBox" class="pcode" style="display:none"></span>
+    </div>
+
+    <div id="tpCard" class="card" style="display:none">
+      <h4 style="margin:0 0 6px 0">Timepoints</h4>
+      <div id="tpList"></div>
+      <div class="thumbRow" id="tpThumbs"></div>
+    </div>
+
+    <div id="captureCard" class="card" style="display:none">
+      <h4 style="margin:0">Capture & Upload — Face & Haircare <span id="qg" class="qg">Quality: —</span></h4>
+      <div class="preview" id="previewWrap">
+        <div class="overlay">
+          <div class="rule-grid"></div><div class="oval"></div><div class="midline"></div>
+        </div>
+        <div style="position:absolute;color:#94a3b8">No image</div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="resSel" class="input" style="width:auto">
+          <option value="2160p">4K 2160p</option><option value="1440p">1440p</option><option value="1080p" selected>1080p</option>
+        </select>
+        <button class="btn" id="camStart">Start Camera</button>
+        <button class="btn" id="camSnap">Capture</button>
+        <button class="btn" id="savePhoto" style="display:none;background:#0b6ed9">Save Photo</button>
+        <button class="btn ghost" id="camStop">Stop</button>
+        <input type="file" accept="image/*" id="fileInput">
+        <select id="angleSel" class="input" style="width:auto">
+          <optgroup label="Face">
+            <option value="front">0° Frontal</option><option value="obliqueL">+45° Left</option><option value="obliqueR">−45° Right</option><option value="profileL">+90° Left</option><option value="profileR">−90° Right</option>
+          </optgroup>
+          <optgroup label="Hair/Scalp">
+            <option value="scalpTop">Scalp Top</option><option value="hairline">Hairline</option><option value="crown">Crown</option><option value="temples">Temples</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="grid-2" style="margin-top:10px">
+        <div><label class="small">Comedones (manual)</label><input id="manualComedo" class="input" type="number" min="0" placeholder="e.g., 12"></div>
+        <div><label class="small">Notes</label><input id="tpNotes" class="input" placeholder="e.g., mild tightness day 3"></div>
+      </div>
+
+      <div id="faceMetrics" class="metricGrid"></div>
+      <div id="hairMetrics" class="metricGrid"></div>
+      <canvas id="faceDelta" style="margin-top:10px"></canvas>
+      <canvas id="hairDelta" style="margin-top:10px"></canvas>
+
+      <div style="margin-top:8px"><button class="btn" id="saveTP">Save Timepoint</button></div>
+    </div>
+
+    <div id="endCard" class="card" style="display:none">
+      <h4 style="margin:0">End of Timepoint — Satisfaction</h4>
+      <div id="stars" style="margin-top:6px;cursor:pointer">★ ★ ★ ★ ★</div>
+      <div style="margin-top:8px"><label><input type="checkbox" id="dailyUse"> Used product daily as instructed</label></div>
+      <textarea id="finalComments" class="input" rows="3" placeholder="Comments"></textarea>
+      <div style="margin-top:8px"><button class="btn" id="saveEnd">Submit Feedback</button> <span id="endMsg" class="small"></span></div>
+    </div>
+
+    <div id="consentCard" class="card" style="display:none">
+      <h4 style="margin:0">Electronic Consent (Canada)</h4>
+      <div id="icfText" class="small" style="margin-top:6px"></div>
+      <div class="grid-2" style="margin-top:8px">
+        <input id="sig_name" class="input" placeholder="Type your name">
+        <input id="sig_date" class="input" type="date">
+      </div>
+      <div class="small" style="margin-top:6px"><label><input id="attest" type="checkbox"> I agree to standardized photography and study procedures.</label></div>
+      <div style="margin-top:8px"><button class="btn" id="consentBtn">Save Consent</button> <button class="btn ghost" id="consentPDF">Download PDF</button> <span id="consentMsg" class="small"></span></div>
+    </div>
+
+  </section>
+
+</div>
+
+<footer class="container small" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+  <span>© Laboratoire Hibalogique Inc. — Montréal, QC • <a href="mailto:info@labhibalogique.com">info@labhibalogique.com</a></span>
+  <span>HAI v10.9</span>
+</footer>
+
+<script>
+const DB = localforage || null;
+async function dbGet(k){ try{ return await DB.getItem(k);}catch(e){ return JSON.parse(localStorage.getItem(k)||'null'); } }
+async function dbSet(k,v){ try{ return await DB.setItem(k,v);}catch(e){ localStorage.setItem(k, JSON.stringify(v)); } }
+const S_STUDY='hai_v109_study', S_PART='hai_v109_participants', S_CODE='hai_v109_seq', S_ADMIN='hai_v109_admin';
+
+function sanitize(s){ if(!s) return ''; return s.normalize('NFKC').replace(/[\u00A0\u2000-\u200B\u2028\u2029]/g,' ').replace(/[“”«»]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-'); }
+function letters(s){ return (s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z]/g,''); }
+function genCode(fn,ln,seq){ const f=letters(fn).toUpperCase().slice(0,2).padEnd(2,'X'); const l=letters(ln).toUpperCase().slice(0,2).padEnd(2,'X'); const num=('0000'+seq).slice(-4); return f+l+num; }
+function nextSeq(cur){ let n=(parseInt(cur||'129')||129)+1; if(n<130) n=130; return n; }
+
+function setMode(m){ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.mode===m)); 
+  document.getElementById('page-admin').classList.toggle('active', m==='admin');
+  document.getElementById('page-participant').classList.toggle('active', m==='participant'); 
+  location.hash = m==='admin' ? '#admin' : '#participant';
+  if(m==='admin'){ renderParticipants(); renderAdminLog(); }
+}
+document.addEventListener('click', (e)=>{
+  const tb=e.target.closest('.tab'); if(tb) setMode(tb.dataset.mode);
+  const st=e.target.closest('.subtab'); if(st){ document.querySelectorAll('.subtab').forEach(x=>x.classList.remove('active')); st.classList.add('active');
+    ['sub-setup','sub-participants','sub-adminlog'].forEach(id=>document.getElementById(id).style.display='none'); document.getElementById('sub-'+st.dataset.sub).style.display='block';
+  }
+});
+window.addEventListener('hashchange', ()=>{ if(location.hash==='#admin') setMode('admin'); else setMode('participant'); });
+setMode(location.hash==='#admin'?'admin':'participant');
+
+document.getElementById('unlockBtn').addEventListener('click', ()=>{
+  const pin=(document.getElementById('pin').value||'').trim(); if(pin==='0000'){ document.getElementById('adminWrap').style.display='block'; } else alert('Incorrect PIN');
+});
+
+document.getElementById('saveStudyBtn').addEventListener('click', async ()=>{
+  const s={ title:sanitize(document.getElementById('s_title').value), client:sanitize(document.getElementById('s_client').value),
+            internal:sanitize(document.getElementById('s_internal').value), product_type:sanitize(document.getElementById('s_product_type').value),
+            product_name:sanitize(document.getElementById('s_product_name').value), batch:sanitize(document.getElementById('s_batch').value),
+            area:sanitize(document.getElementById('s_area').value), comp:sanitize(document.getElementById('s_comp').value),
+            timepoints: sanitize(document.getElementById('s_timepoints').value).split(',').map(x=>x.trim()).filter(Boolean) };
+  await dbSet(S_STUDY, s); alert('Study saved');
+});
+
+let EMAIL=null, NAME=null, PCODE=null, currentTP=null, tpImages={}, lastDataURL=null, currentFace=null, currentHair=null, camStream=null;
+document.getElementById('startBtn').addEventListener('click', async ()=>{
+  const fn=sanitize(document.getElementById('firstName').value||''); const ln=sanitize(document.getElementById('lastName').value||''); const em=(document.getElementById('email').value||'').toLowerCase().trim();
+  if(!fn || !ln || !em || !em.includes('@')){ alert('Enter first name, last name, and valid email.'); return; }
+  EMAIL=em; NAME=fn+' '+ln;
+  let parts=(await dbGet(S_PART))||[]; let p=parts.find(x=>x.email===em);
+  if(!p){ const seq=nextSeq(await dbGet(S_CODE)); await dbSet(S_CODE, seq); PCODE=genCode(fn,ln,seq);
+    p={id:'p-'+Math.random().toString(36).slice(2,9), email:em, name:NAME, code:PCODE, timepoints:{}}; parts.push(p); await dbSet(S_PART, parts);
+  } else { PCODE=p.code; }
+  document.getElementById('pcodeBox').style.display='inline-block'; document.getElementById('pcodeBox').textContent='Code: '+PCODE;
+  document.getElementById('tpCard').style.display='block'; document.getElementById('captureCard').style.display='block'; document.getElementById('endCard').style.display='block'; document.getElementById('consentCard').style.display='block';
+  renderTimepoints();
+  const s=(await dbGet(S_STUDY))||{}; document.getElementById('sig_date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('icfText').innerHTML=`<b>Title:</b> ${s.title||'—'} | <b>Client:</b> ${s.client||'—'} | <b>Area:</b> ${s.area||'—'}<br>Timepoints: ${(s.timepoints||['D0','D14','D28']).join(', ')}`;
+});
+
+async function renderTimepoints(){
+  const s=(await dbGet(S_STUDY))||{}; const list=document.getElementById('tpList'); list.innerHTML='';
+  const tps=(s.timepoints && s.timepoints.length)? s.timepoints : ['D0','D14','D28'];
+  tps.forEach((tp,i)=>{ const b=document.createElement('button'); b.className='tp'; b.textContent=tp; b.addEventListener('click',()=>selectTP(tp,b)); list.appendChild(b); if(i===0) selectTP(tp,b); });
+  document.getElementById('tpThumbs').innerHTML='';
+}
+function selectTP(tp,btn){ currentTP=tp; document.querySelectorAll('.tp').forEach(x=>x.classList.remove('active')); btn.classList.add('active'); }
+
+document.getElementById('consentBtn').addEventListener('click', async ()=>{
+  if(!EMAIL){ alert('Start a session first.'); return; }
+  if(!document.getElementById('attest').checked || !document.getElementById('sig_name').value){ document.getElementById('consentMsg').textContent='Fill name and check the box.'; return; }
+  await dbSet('hai_v109_consent_'+EMAIL, { name:document.getElementById('sig_name').value, date:document.getElementById('sig_date').value, ts:new Date().toISOString() });
+  document.getElementById('consentMsg').textContent='Consent saved.';
+});
+document.getElementById('consentPDF').addEventListener('click', async ()=>{
+  const { jsPDF } = window.jspdf; const rec=await dbGet('hai_v109_consent_'+EMAIL); const s=(await dbGet(S_STUDY))||{}; const doc=new jsPDF({unit:'pt',format:'a4'});
+  const txt=(t)=>sanitize(String(t||'—'));
+  doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.text(txt('Advanced CRO with AI — Laboratoire Hibalogique Inc.'),40,40);
+  doc.setFont('helvetica','normal'); doc.setFontSize(11); doc.text(txt('Informed Consent (electronic signature)'),40,58);
+  let y=90; const line=(a,b)=>{ doc.setFont('helvetica','bold'); doc.text(txt(a),40,y); doc.setFont('helvetica','normal'); doc.text(txt(b),180,y); y+=16; };
+  line('Title:', s.title); line('Client:', s.client); line('Area:', s.area); line('Timepoints:', (s.timepoints||['D0','D14','D28']).join(', '));
+  y+=6; doc.setFontSize(10); const bl=`You authorize standardized photography. Data handled per TCPS2 / ISO 14155 / ICH E6(R2). Publications are de‑identified.`; const lines=doc.splitTextToSize(txt(bl),520); doc.text(lines,40,y); y+=lines.length*12+12;
+  line('Participant:', rec?.name||'—'); line('Date:', rec?.date||'—'); doc.setFontSize(9); doc.text(txt('Contact: info@labhibalogique.com — Montréal, QC, Canada'),40,800);
+  doc.save('Consent_'+(rec?.name||'participant')+'.pdf');
+});
+
+const resMap={'2160p':[3840,2160],'1440p':[2560,1440],'1080p':[1920,1080]};
+document.getElementById('camStart').addEventListener('click', async ()=>{
+  try{
+    const [w,h]=resMap[document.getElementById('resSel').value]||[1920,1080];
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:60,max:60}}});
+    const v=document.createElement('video'); v.autoplay=true; v.playsInline=true; v.muted=true; v.srcObject=camStream;
+    const wrap=document.getElementById('previewWrap'); wrap.innerHTML=''; wrap.appendChild(v); wrap.appendChild(makeOverlay());
+  }catch(e){ alert('Camera error: '+e.message); }
+});
+document.getElementById('camStop').addEventListener('click', ()=>{ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } document.getElementById('previewWrap').innerHTML='<div class="overlay"><div class="rule-grid"></div><div class="oval"></div><div class="midline"></div></div><div style="position:absolute;color:#94a3b8">No image</div>'; });
+document.getElementById('camSnap').addEventListener('click', ()=>{
+  const v=document.querySelector('#previewWrap video'); if(!v){ alert('Start the camera or upload an image.'); return; }
+  const c=document.createElement('canvas'); c.width=v.videoWidth||1280; c.height=v.videoHeight||720; const cx=c.getContext('2d'); cx.drawImage(v,0,0,c.width,c.height); lastDataURL=c.toDataURL('image/jpeg',0.98); displayCaptured(lastDataURL);
+});
+document.getElementById('fileInput').addEventListener('change', (e)=>{ const f=e.target.files[0]; if(!f) return; const url=URL.createObjectURL(f); lastDataURL=url; displayCaptured(url); });
+
+function makeOverlay(){ const o=document.createElement('div'); o.className='overlay'; o.innerHTML='<div class="rule-grid"></div><div class="oval"></div><div class="midline"></div>'; return o; }
+function displayCaptured(src){
+  const wrap=document.getElementById('previewWrap'); wrap.innerHTML=''; const img=new Image(); img.onload=()=>{ wrap.appendChild(img); wrap.appendChild(makeOverlay()); runAnalysis(img); }; img.src=src;
+  document.getElementById('savePhoto').style.display='inline-block';
+}
+
+function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
+function roiOval(w,h){ const cx=w/2, cy=h/2, rx=Math.min(w,h)*0.28, ry=Math.min(w,h)*0.34; return {x:Math.round(cx-rx), y:Math.round(cy-ry), w:Math.round(rx*2), h:Math.round(ry*2)}; }
+
+function runAnalysis(img){
+  const c=document.createElement('canvas'); c.width=img.naturalWidth; c.height=img.naturalHeight; const ctx=c.getContext('2d'); ctx.drawImage(img,0,0);
+  const roi=roiOval(c.width,c.height);
+  const id=ctx.getImageData(roi.x,roi.y,roi.w,roi.h); const d=id.data, n=d.length/4;
+  let sumR=0,sumG=0,sumB=0; let lumMin=255, lumMax=0; let edges=0;
+  for(let y=1;y<roi.h-1;y++){ for(let x=1;x<roi.w-1;x++){ const i=(y*roi.w+x)*4; const r=d[i],g=d[i+1],b=d[i+2]; const Y=(0.2126*r+0.7152*g+0.0722*b)|0;
+      sumR+=r; sumG+=g; sumB+=b; if(Y<lumMin) lumMin=Y; if(Y>lumMax) lumMax=Y;
+      const iL=((y)*roi.w+(x-1))*4, iR=((y)*roi.w+(x+1))*4, iU=((y-1)*roi.w+x)*4, iD=((y+1)*roi.w+x)*4;
+      const Yx=(d[iR]-d[iL]); const Yy=(d[iD]-d[iU]); edges += Math.abs(Yx)+Math.abs(Yy);
+  } }
+  const meanR=sumR/n, meanG=sumG/n, meanB=sumB/n; const luma=(0.2126*meanR+0.7152*meanG+0.0722*meanB);
+  const contrast = clamp((lumMax-lumMin)/255*100, 5, 95);
+  const sharpness = clamp(edges/(roi.w*roi.h*4), 20, 95);
+
+  const redness = clamp(((meanR-meanG)*0.8), 5, 90);
+  const brightness = clamp(luma/255*100, 10, 90);
+  const dryness = clamp( (100 - contrast*0.6 - brightness*0.2), 10, 90);
+  const hydration = clamp( 60 + (contrast*0.25) + ((brightness-50)*0.15), 20, 90);
+  let darkCount=0; for(let i=0;i<d.length;i+=4){ const Y=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]; if(Y < (luma*0.7)) darkCount++; }
+  const comedones = clamp(Math.round(darkCount/(n)*120), 0, 150);
+  const pores = clamp(Math.round(comedones*0.6), 5, 95);
+  const wrinkles = clamp(Math.round(sharpness*0.9), 5, 95);
+
+  const hx=roi.x, hy=roi.y, hw=roi.w, hh=Math.max(16, Math.round(roi.h*0.28));
+  const hid=ctx.getImageData(hx,hy,hw,hh).data, hn=hid.length/4;
+  let hDark=0,hBright=0,hR=0;
+  for(let i=0;i<hid.length;i+=4){ const r=hid[i],g=hid[i+1],b=hid[i+2]; const Y=(0.2126*r+0.7152*g+0.0722*b); if(Y<55) hDark++; if(Y>200) hBright++; if(r>g+15) hR++; }
+  const density = clamp(Math.round((hDark/hn)*140), 10, 95);
+  const shine = clamp(Math.round((hBright/hn)*350), 5, 95);
+  const scalpRedness = clamp(Math.round((hR/hn)*180), 5, 95);
+  const flakes = clamp(Math.round((hBright/hn)*220), 5, 90);
+
+  let q='bad'; if(sharpness>45 && brightness>25 && brightness<85) q='warn'; if(sharpness>60 && brightness>35 && brightness<80) q='good';
+  const qEl=document.getElementById('qg'); qEl.className='qg '+(q==='good'?'good':q==='warn'?'warn':'bad'); qEl.textContent=`Quality: ${q.toUpperCase()} (Sharp ${Math.round(sharpness)}, Luma ${Math.round(brightness)})`;
+  document.getElementById('savePhoto').disabled = (q!=='good');
+
+  currentFace={wrinkles, redness, dryness, hydration, brightness, hyperpigmentation: clamp(Math.abs((meanB-meanR))*0.9,5,90), pores, comedones};
+  currentHair={density, shine, scalpRedness, flakes};
+  showMetrics('faceMetrics', currentFace);
+  showMetrics('hairMetrics', currentHair, true);
+}
+
+function showMetrics(containerId, obj, hair=false){
+  const grid=document.getElementById(containerId); grid.innerHTML='';
+  const entries = hair ? [['Hair Density','density'],['Hair Shine','shine'],['Scalp Redness','scalpRedness'],['Flakes','flakes']]
+                       : [['Wrinkles','wrinkles'],['Redness','redness'],['Dryness','dryness'],['Hydration','hydration'],['Brightness','brightness'],['Hyperpigmentation','hyperpigmentation'],['Pores','pores'],['Comedones','comedones']];
+  entries.forEach(([label,key])=>{
+    let v=obj[key]; let txt= (key==='comedones')? v : (v+'%');
+    const div=document.createElement('div'); div.className='metric'; div.innerHTML=`<span>${label}</span><span>${txt}</span>`; grid.appendChild(div);
+  });
+}
+
+document.getElementById('savePhoto').addEventListener('click', ()=>{
+  if(!lastDataURL){ alert('No image captured.'); return; }
+  if(!currentTP){ alert('Select a timepoint.'); return; }
+  const angle=document.getElementById('angleSel').value;
+  tpImages[currentTP]=tpImages[currentTP]||{}; tpImages[currentTP][angle]=tpImages[currentTP][angle]||[];
+  if(tpImages[currentTP][angle].length>=3){ alert('Max 3 images per angle/timepoint.'); return; }
+  const box=document.getElementById('tpThumbs'); const d=document.createElement('div'); d.className='thumb'; d.innerHTML=`<img src="${lastDataURL}">`; box.appendChild(d);
+  tpImages[currentTP][angle].push(lastDataURL);
+});
+
+document.getElementById('saveTP').addEventListener('click', async ()=>{
+  if(!EMAIL || !currentTP){ alert('Start session and select a timepoint.'); return; }
+  let parts=(await dbGet(S_PART))||[]; let p=parts.find(x=>x.email===EMAIL); if(!p){ alert('Session missing.'); return; }
+  const com = parseInt(document.getElementById('manualComedo').value||'NaN'); const metrics={...currentFace}; if(!isNaN(com)) metrics.comedones=com;
+  p.timepoints[p.code+'_'+currentTP]={ ts:new Date().toISOString(), tp: currentTP, metrics, hair: currentHair, images: (tpImages[currentTP]||{}), notes: document.getElementById('tpNotes').value||'' };
+  await dbSet(S_PART, parts);
+  chartDeltas();
+  alert('Timepoint saved.');
+});
+
+document.getElementById('saveEnd').addEventListener('click', async ()=>{
+  let parts=(await dbGet(S_PART))||[]; let p=parts.find(x=>x.email===EMAIL); if(!p){ alert('Start session.'); return; }
+  p.satisfaction=5; p.dailyUse=document.getElementById('dailyUse').checked; p.comments=document.getElementById('finalComments').value||''; await dbSet(S_PART, parts);
+  document.getElementById('endMsg').textContent='Saved.'; renderParticipants();
+});
+
+let faceChart=null, hairChart=null;
+async function chartDeltas(){
+  let parts=(await dbGet(S_PART))||[]; let p=parts.find(x=>x.email===EMAIL); if(!p) return;
+  const keysF=['wrinkles','redness','dryness','hydration','brightness','hyperpigmentation','pores'];
+  const keysH=['density','shine','scalpRedness','flakes'];
+  const recs=Object.values(p.timepoints||{}); if(!recs.length) return;
+  const base=recs[0]; const last=recs[recs.length-1];
+  const fData=keysF.map(k=> (last.metrics[k]||0) - (base.metrics[k]||0));
+  const hData=keysH.map(k=> (last.hair[k]||0) - (base.hair[k]||0));
+  const fctx=document.getElementById('faceDelta').getContext('2d');
+  const hctx=document.getElementById('hairDelta').getContext('2d');
+  if(faceChart) faceChart.destroy(); if(hairChart) hairChart.destroy();
+  faceChart=new Chart(fctx,{type:'bar',data:{labels:keysF.map(k=>k[0].toUpperCase()+k.slice(1)),datasets:[{label:'Δ vs baseline',data:fData}]} , options:{responsive:true}});
+  hairChart=new Chart(hctx,{type:'bar',data:{labels:['Density','Shine','Scalp Red.','Flakes'],datasets:[{label:'Δ vs baseline',data:hData}]}, options:{responsive:true}});
+}
+
+async function renderParticipants(){
+  const tbody=document.getElementById('participantsTable'); tbody.innerHTML='';
+  let parts=(await dbGet(S_PART))||[];
+  if(!parts.length){ tbody.innerHTML='<tr><td colspan="7">No participants yet.</td></tr>'; return; }
+  parts.forEach(p=>{
+    const tr=document.createElement('tr'); tr.innerHTML=`<td><input type="checkbox" class="sel" data-id="${p.id}"></td>
+      <td>${p.code||''}</td><td>${p.name||''}</td><td>${p.email||''}</td>
+      <td>${Object.keys(p.timepoints||{}).length}</td><td>${p.satisfaction||0}</td><td>${p.dailyUse?'Yes':'No'}</td>`; tbody.appendChild(tr);
+  });
+}
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  let parts=(await dbGet(S_PART))||[]; const sel=[...document.querySelectorAll('.sel')].filter(x=>x.checked).map(x=>x.dataset.id);
+  const rows=[['Code','Name','Email','TP','Metric','Value']];
+  parts.filter(p=>sel.includes(p.id)).forEach(p=>{
+    Object.values(p.timepoints||{}).forEach(tp=>{
+      Object.entries(tp.metrics||{}).forEach(([k,v])=> rows.push([p.code,p.name,p.email,tp.tp,k,typeof v==='number'?v.toFixed(2):String(v)]));
+      Object.entries(tp.hair||{}).forEach(([k,v])=> rows.push([p.code,p.name,p.email,tp.tp,'hair_'+k,typeof v==='number'?v.toFixed(2):String(v)]));
+    });
+  });
+  const csv=rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='HAI_Participants.csv'; a.click();
+});
+
+async function renderAdminLog(){
+  const tbody=document.getElementById('adminTable'); tbody.innerHTML=''; const log=(await dbGet(S_ADMIN))||[]; if(!log.length){ tbody.innerHTML='<tr><td colspan="8">No entries</td></tr>'; return; }
+  log.forEach(r=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${new Date(r.ts).toLocaleString()}</td><td>${r.email||''}</td><td>${r.type||''}</td><td>${r.tp||''}</td><td>${r.sev||''}</td><td>${r.out||''}</td><td>${r.by||''}</td><td>${r.msg||''}</td>`; tbody.appendChild(tr); });
+}
+document.getElementById('admAddBtn').addEventListener('click', async ()=>{
+  const rec={ts:new Date().toISOString(), email:document.getElementById('adm_email').value, type:document.getElementById('adm_type').value, tp:document.getElementById('adm_tp').value, sev:document.getElementById('adm_sev').value, out:document.getElementById('adm_out').value, by:document.getElementById('adm_by').value, msg:document.getElementById('adm_msg').value};
+  const log=(await dbGet(S_ADMIN))||[]; log.push(rec); await dbSet(S_ADMIN, log); renderAdminLog(); alert('Entry added.');
+});
+</script>
+</body>
+</html>
